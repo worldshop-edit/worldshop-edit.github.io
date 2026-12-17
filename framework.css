@@ -1,0 +1,81 @@
+/* Interactive companion to the original WorldShop framework figure. */
+.framework { --teal: #087f83; --purple: #7959ab; margin: 22px auto 0; max-width: 1100px; border: 1px solid #dce3e4; border-radius: 16px; background: #fff; overflow: hidden; box-shadow: 0 8px 30px #183d4b06; }
+.framework[hidden] { display: none; }
+.fw-topline { display: flex; justify-content: space-between; gap: 12px; padding: 16px 22px; align-items: center; border-bottom: 1px solid #e8eded; }
+.fw-eyebrow { color: var(--teal); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.fw-topline > span:last-child { color: var(--muted); font-size: 13px; }
+.fw-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid #e8eded; padding: 0 16px; }
+.fw-tab { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 18px 8px; position: relative; border: 0; background: transparent; cursor: pointer; color: #696e73; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.3; }
+.fw-tab::after { content: ''; position: absolute; bottom: -1px; height: 3px; left: 12px; right: 12px; background: var(--teal); transform: scaleX(0); transition: transform .2s; border-radius: 3px; }
+.fw-tab:hover { color: var(--teal); background: #f6fafa; }
+.fw-tab[aria-selected="true"] { color: var(--teal); }
+.fw-tab[aria-selected="true"]::after { transform: scaleX(1); }
+.fw-letter { display: grid; place-items: center; flex-shrink: 0; width: 25px; height: 25px; background: #f0f2f3; border-radius: 7px; font: 600 16px Georgia, serif; }
+.fw-tab[aria-selected="true"] .fw-letter { background: var(--teal); color: #fff; }
+.fw-panel { display: grid; grid-template-columns: 255px minmax(0, 1fr); min-height: 355px; }
+.fw-panel[hidden] { display: none; }
+.fw-copy { background: #f4f9f8; padding: 30px 24px; border-right: 1px solid #e8eded; display: flex; flex-direction: column; justify-content: center; }
+.fw-copy .fw-kicker { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); font-weight: 600; }
+.fw-copy h3 { color: #242a30; font-size: 24px; letter-spacing: -.04em; line-height: 1.2; margin: 10px 0 14px; }
+.fw-copy p { margin: 0; font-size: 15px; line-height: 1.65; color: #58646b; }
+.fw-copy .fw-equation { margin-top: 22px; color: #236768; font: italic 17px/1.5 Georgia, serif; }
+.fw-diagram { min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 14px 14px 10px; position: relative; background: radial-gradient(ellipse at 55% 60%, #f8f7fc 0%, #fff 75%); }
+.fw-visual { width: 100%; overflow: hidden; }
+.fw-visual > svg { display: block; width: 100%; height: auto; overflow: hidden; }
+.fw-mobile-hint { display: none; }
+.fw-diagram svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; fill: #626d78; }
+.fw-diagram svg .fw-label { fill: #27343d; font-weight: 600; font-size: 15px; }
+.fw-diagram svg .fw-math { font-family: Georgia, serif; font-style: italic; font-size: 18px; }
+.fw-diagram svg .fw-teal { fill: var(--teal); }
+.fw-diagram svg .fw-small { font-size: 12px; }
+.fw-route { stroke: #c4ced3; stroke-width: 1.7; fill: none; }
+.fw-packet { stroke: var(--teal); stroke-width: 3; stroke-linecap: round; fill: none; stroke-dasharray: .055 .945; }
+.fw-note { text-align: center; font-size: 12px; color: #737981; margin: 0 8px 10px; }
+.fw-controls { display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-top: 1px solid #e8eded; background: #fff; }
+.framework button:focus-visible, .framework input:focus-visible, .fw-original summary:focus-visible { outline: 3px solid #9a7cce; outline-offset: 4px; }
+.fw-play, .fw-reset { font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.2; border: 1px solid #dce4e3; border-radius: 8px; padding: 10px 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; }
+.fw-play { background: var(--teal); border-color: var(--teal); color: #fff; min-width: 101px; }
+.fw-play:hover { background: #056b70; }
+.fw-play svg { width: 12px; height: 12px; fill: currentColor; }
+.fw-reset { background: white; color: #5d696d; }
+.fw-reset:hover { background: #f1f6f5; }
+.fw-track { flex: 1; min-width: 40px; display: flex; align-items: center; }
+.fw-track input { margin: 0; width: 100%; height: 28px; accent-color: var(--teal); cursor: pointer; }
+.fw-count { color: #72797e; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fw-camera { display: flex; align-items: center; gap: 12px; padding: 0 30px 10px; font-size: 13px; color: #5e6d73; }
+.fw-camera input { flex: 1; min-width: 50px; height: 28px; accent-color: var(--teal); cursor: ew-resize; }
+.fw-camera output { min-width: 45px; text-align: right; font-variant-numeric: tabular-nums; }
+.fw-original { max-width: 1100px; margin: 14px auto 0; }
+.fw-original summary { cursor: pointer; color: #5e6d73; font-size: 14px; width: fit-content; padding: 7px 0; }
+.fw-original[open] summary { color: var(--teal); margin-bottom: 10px; }
+.fw-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 900px) {
+  .fw-panel { grid-template-columns: 205px minmax(0, 1fr); min-height: 325px; }
+  .fw-copy { padding: 24px 18px; }
+  .fw-copy h3 { font-size: 22px; }
+  .fw-tab { font-size: 13px; gap: 6px; }
+  .fw-diagram { padding: 12px 4px 4px; }
+}
+@media (max-width: 680px) {
+  .fw-topline { padding: 14px 16px; }
+  .fw-topline > span:last-child { font-size: 12px; }
+  .fw-tabs { padding: 0 4px; }
+  .fw-tab { flex-direction: column; gap: 7px; padding: 13px 3px; font-size: 12px; }
+  .fw-tab::after { left: 5px; right: 5px; }
+  .fw-panel { grid-template-columns: 1fr; min-height: 0; }
+  .fw-copy { padding: 19px 20px; min-height: 190px; border-right: 0; border-bottom: 1px solid #e8eded; }
+  .fw-copy h3 { font-size: 23px; margin: 7px 0 8px; }
+  .fw-copy p { font-size: 14px; }
+  .fw-copy .fw-equation { font-size: 16px; margin-top: 12px; }
+  .fw-diagram { padding: 12px 6px 6px; min-height: 225px; }
+  .fw-visual { overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-color: #b5cfcd #f0f5f4; scrollbar-width: thin; }
+  .fw-visual > svg { min-width: 650px; }
+  .fw-mobile-hint { display: block; margin: 0 10px 10px; font-size: 12px; color: #617c7a; }
+  .fw-controls { padding: 12px; gap: 8px; flex-wrap: wrap; }
+  .fw-play, .fw-reset { font-size: 13px; padding: 9px 11px; }
+  .fw-play { min-width: 87px; }
+  .fw-count { font-size: 12px; }
+  .fw-camera { padding: 0 12px 8px; gap: 8px; font-size: 12px; }
+  .fw-note { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .fw-tab::after { transition: none; } }

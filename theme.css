@@ -1,0 +1,69 @@
+/* Theme informed by GEM Lab's Newsreader/Inter typography and the paper's teal. */
+:root { --bg: #fff; --fg: #17171a; --muted: #66666e; --line: #e3e6e6; --card: #fff; --accent: #297e7c; --accent-soft: #e7f3f2; }
+body { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.lab-bar { max-width: 1140px; margin: 0 auto; padding: 24px 0 18px; display: flex; justify-content: space-between; gap: 16px; align-items: center; border-bottom: 1px solid var(--line); }
+.lab-brand { display: flex; align-items: center; gap: 18px; text-decoration: none; color: var(--fg); }
+.lab-brand img { display: block; width: 166px; height: auto; }
+.lab-brand span { color: #7b7b81; font-size: 12px; padding-left: 18px; border-left: 1px solid var(--line); }
+.lab-project { font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: #77777e; }
+header { max-width: 1140px; margin: 0 auto; text-align: left; padding: 44px 0 0; }
+header h1 { margin: 0; max-width: 1020px; font-family: Newsreader, Georgia, serif; font-weight: 400; font-size: clamp(30px, 3.8vw, 46px); line-height: 1.13; letter-spacing: -.025em; }
+header h1 .ws { display: block; width: fit-content; font-size: clamp(62px, 9vw, 110px); line-height: 1.03; color: var(--fg); letter-spacing: -.05em; padding-bottom: 2px; margin-bottom: 20px; text-decoration: underline; text-decoration-color: #83b5b1; text-underline-offset: 9px; text-decoration-thickness: 3px; }
+header h1 .title-rest { display: block; max-width: 960px; }
+header .authors { margin-top: 26px; font-size: 16px; }
+header .authors a { text-decoration: none; border-bottom: 1px solid #bdc8c7; padding-bottom: 2px; }
+header .authors a:hover { color: var(--accent); }
+header .affil { font-size: 14px; margin-top: 11px; color: var(--muted); }
+.buttons { justify-content: flex-start; margin-top: 24px; gap: 22px; }
+.pill, .pill.soon { border: 0; border-radius: 0; padding: 0 0 5px; background: transparent; color: var(--fg); border-bottom: 1px solid #7f8e8c; font-size: 14px; font-weight: 500; }
+.pill:hover, .pill.soon:hover { background: transparent; color: var(--accent); }
+.pill.soon { color: #7b7b82; border-bottom-color: #d3d8d7; }
+nav { justify-content: flex-start; gap: 8px 24px; margin-top: 32px; padding: 17px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+nav a { padding: 0; border: 0; border-radius: 0; font-size: 13px; color: #5a5a63; }
+nav a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 5px; }
+main { max-width: 1180px; }
+section { margin-top: 64px; padding-top: 36px; scroll-margin-top: 24px; }
+section#teaser { margin-top: 32px; }
+#teaser .narrow { max-width: 760px; }
+#teaser .edits { margin-left: 0; margin-right: 0; }
+h2 { font: 400 clamp(32px, 4vw, 44px)/1.15 Newsreader, Georgia, serif; letter-spacing: -.025em; color: var(--fg); text-align: left; margin: 0 0 14px; }
+h3 { color: var(--fg); font: 500 27px/1.2 Newsreader, Georgia, serif; letter-spacing: -.01em; }
+h4 { color: #4c5155; font-size: 17px; }
+h2 + .sub, section > .lead { text-align: left; max-width: 830px; margin-left: 0; }
+.abstract { max-width: 880px; margin: 0; text-align: left; font-family: Newsreader, Georgia, serif; font-size: 21px; line-height: 1.65; color: #414147; }
+.abstract p { margin-top: 0; }
+.abstract b { color: var(--fg); font-weight: 500; }
+figure { border-radius: 8px; }
+figure.ours { box-shadow: none; }
+.caption { text-align: left; line-height: 1.7; }
+.edits li button { border-radius: 5px; font-size: 12px; padding: 7px 10px; }
+.controls button { font-size: 13px; border-radius: 5px; }
+.gal-tabs { justify-content: flex-start; }
+.gal-tabs button { border-radius: 5px; }
+.gal-tabs button.on { background: var(--accent); border-color: var(--accent); }
+pre.bibtex { margin: 0; max-width: 100%; background: #f7f9f8; border-radius: 6px; }
+.framework { --teal: #297e7c; border-radius: 10px; box-shadow: none; margin-top: 24px; }
+.fw-copy { background: #eaf3f2; }
+.fw-copy h3 { font: 400 30px/1.08 Newsreader, Georgia, serif; letter-spacing: -.025em; }
+.fw-diagram { background: #fff; }
+.fw-original { margin-top: 12px; }
+footer { max-width: 1140px; margin: 10px auto 0; text-align: left; border-top: 1px solid var(--line); padding: 24px 0 36px; display: flex; gap: 16px; justify-content: space-between; }
+footer a { color: #4e6664; text-decoration: none; }
+@media (max-width: 1180px) { .lab-bar, header, footer { margin-left: 20px; margin-right: 20px; } }
+@media (max-width: 680px) {
+  .lab-bar { padding-top: 18px; }
+  .lab-brand { gap: 10px; }
+  .lab-brand img { width: 132px; }
+  .lab-brand span { padding-left: 10px; font-size: 11px; }
+  .lab-project { display: none; }
+  header { padding-top: 32px; }
+  header h1 .ws { margin-bottom: 20px; text-underline-offset: 7px; }
+  header .authors { font-size: 14px; line-height: 1.9; }
+  nav { gap: 12px 18px; margin-top: 26px; }
+  nav a { font-size: 12px; }
+  .abstract { font-size: 19px; }
+  section { margin-top: 44px; padding-top: 27px; }
+  .fw-copy h3 { font-size: 27px; }
+  footer { font-size: 12px; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

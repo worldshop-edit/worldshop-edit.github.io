@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="WorldShop: training-free, in-rollout scene editing for interactive world models.">
+<meta property="og:title" content="WorldShop: Training-Free Scene Editing for Interactive World Models">
+<meta property="og:description" content="Edit scenes in interactive world models by rewriting their memory: no training, and edits persist as you explore.">
+<meta property="og:image" content="https://worldshop-edit.github.io/media/framework.png">
+<meta property="og:url" content="https://worldshop-edit.github.io">
+<meta name="twitter:image" content="https://worldshop-edit.github.io/media/framework.png">
+<meta name="twitter:card" content="summary_large_image">
+<title>WorldShop: Training-Free Scene Editing for Interactive World Models</title>
+<style>
+  :root {
+    --bg: #fafaf9; --fg: #1c1c1e; --muted: #6b6b70; --line: #e4e4e7;
+    --card: #ffffff; --accent: #0f8b8d; --accent-soft: #e3f3f2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  header { text-align: center; padding: 56px 20px 28px; }
+  header h1 { margin: 0 auto; max-width: 900px; font-size: clamp(26px, 3.6vw, 40px); line-height: 1.2; }
+  header p { margin: 14px 0 0; color: var(--muted); }
+  header p.note { max-width: 760px; margin: 10px auto 0; font-size: 13px; }
+  nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 22px; }
+  nav a {
+    color: var(--fg); text-decoration: none; font-size: 14px;
+    border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; background: var(--card);
+  }
+  nav a:hover { border-color: var(--accent); color: var(--accent); }
+  main { max-width: 1180px; margin: 0 auto; padding: 0 20px 80px; }
+  section { margin-top: 44px; padding-top: 8px; }
+  h2 { font-size: 30px; margin: 0 0 6px; }
+  h3 { font-size: 22px; margin: 30px 0 6px; }
+  h4 { font-size: 19px; margin: 22px 0 10px; color: var(--muted); font-weight: 600; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .grid { display: grid; gap: 14px; }
+  .g1 { grid-template-columns: minmax(0, 880px); justify-content: center; }
+  .narrow { max-width: 563px; margin: 0 auto; }
+  .twocol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; align-items: start; }
+  .twocol .narrow { max-width: none; }
+  @media (max-width: 900px) { .twocol { grid-template-columns: 1fr; } .twocol .narrow { max-width: 563px; } }
+  .pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px; }
+  @media (max-width: 760px) { .pairs { grid-template-columns: 1fr; } }
+  .pair { margin: 0 0 22px; }
+  .pair .g2 { gap: 8px; }
+  .pair figcaption { padding: 5px 8px 6px; font-size: 12px; }
+  .pairhead { font-size: 14px; margin: 0 0 6px; }
+  .pairhead .q { color: var(--muted); font-style: italic; }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 900px) { .g3, .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .g2, .g3, .g4 { grid-template-columns: 1fr; } }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  figure.ours { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  video { display: block; width: 100%; aspect-ratio: 832 / 480; object-fit: cover; background: #000; }
+  figcaption { padding: 8px 12px 10px; font-size: 14px; }
+  figcaption b { font-weight: 600; }
+  figure.ours figcaption b { color: var(--accent); }
+  figcaption .q { color: var(--muted); font-style: italic; }
+  h4 .q { color: var(--muted); font-style: italic; font-weight: 400; }
+  .edits { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; justify-content: center; }
+  .edits li button {
+    font: inherit; font-size: 13px; cursor: pointer; text-align: left;
+    border: 1px solid var(--line); background: var(--card); color: var(--fg);
+    border-radius: 8px; padding: 5px 10px;
+  }
+  .edits li button:hover { border-color: var(--accent); }
+  .edits li button.done { background: var(--accent-soft); border-color: var(--accent); }
+  .edits .t { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .controls { display: flex; align-items: center; gap: 12px; margin: 12px 0 0; }
+  .controls button {
+    font: inherit; font-size: 14px; cursor: pointer; min-width: 84px;
+    border: 1px solid var(--line); background: var(--card); border-radius: 8px; padding: 5px 12px;
+  }
+  .controls input[type=range] { flex: 1; accent-color: var(--accent); }
+  .controls .clock { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 92px; text-align: right; }
+  .rowlabel { display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--muted); }
+  .ref { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 14px; color: var(--muted); justify-content: center; }
+  .ref img { height: 110px; border-radius: 6px; border: 1px solid var(--line); }
+  figure.refimg img { display: block; width: 100%; aspect-ratio: 832 / 458; object-fit: contain; background: #fff; }
+  figcaption .pose { margin-top: 3px; font-size: 13px; color: var(--muted); }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; margin-right: 4px; }
+  .badge.ok { background: #e6f4ea; color: #1e7b34; }
+  .badge.fail { background: #fdecea; color: #b3261e; }
+  figcaption .pose b { color: var(--accent); font-weight: 600; }
+  .rows3 { grid-template-columns: 150px repeat(3, minmax(0, 1fr)); }
+  .rows2 { grid-template-columns: 170px repeat(2, minmax(0, 1fr)); }
+  .rows4 { grid-template-columns: 100px repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .rows4 .colhead { font-size: 14px; font-weight: 600; text-align: center; }
+  .rows4 .rowlabel { font-style: italic; text-align: center; padding: 0 4px; }
+  .rows2 .colhead { font-size: 14px; font-weight: 600; text-align: center; }
+  .rows2 .rowlabel { font-style: italic; text-align: center; padding: 0 6px; }
+  .rows3 .colhead { font-size: 14px; font-weight: 600; text-align: center; }
+  .rows3 .rowlabel { font-style: italic; text-align: center; padding: 0 6px; }
+  @media (max-width: 760px) {
+    .rows3, .rows2, .rows4 { grid-template-columns: 1fr; }
+    .rows3 .colhead, .rows2 .colhead { display: none; }
+    .rows3 .rowlabel, .rows2 .rowlabel { justify-content: flex-start; font-weight: 600; padding-top: 10px; }
+  }
+  html { scroll-behavior: smooth; }
+  a { color: var(--accent); }
+  header .authors { margin-top: 20px; font-size: 18px; color: var(--fg); }
+  header .authors a { color: var(--fg); text-decoration: underline; text-decoration-color: #bbb; text-underline-offset: 3px; }
+  header .affil { margin-top: 4px; }
+  .buttons { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; background: var(--fg); color: #fff; text-decoration: none;
+          font-size: 15px; font-weight: 500; padding: 8px 20px; border-radius: 999px; border: 1px solid var(--fg); }
+  .pill:hover { background: #fff; color: var(--fg); }
+  .pill.soon { cursor: default; }
+  .pill.soon:hover { background: var(--fg); color: #fff; }
+  nav { margin-top: 26px; }
+  h2 { text-align: center; }
+  h2 + .sub, section > .lead { text-align: center; max-width: 820px; margin-left: auto; margin-right: auto; }
+  section { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--line); }
+  section#teaser { border-top: 0; margin-top: 8px; padding-top: 0; }
+  #teaser .narrow { max-width: 580px; }
+  #teaser .edits { margin-left: -60px; margin-right: -60px; }
+  #teaser .tagline { text-align: center; font-size: 17px; margin: 0 0 14px; }
+  .abstract { max-width: 820px; margin: 0 auto; text-align: justify; }
+  .abstract b { font-weight: 600; }
+  .method-fig { display: block; width: 100%; max-width: 1100px; margin: 8px auto 0; }
+  .caption { max-width: 1100px; margin: 14px auto 0; color: var(--muted); font-size: 15px; text-align: justify; }
+  .caption b { color: var(--fg); }
+  .example { max-width: 640px; margin: 34px auto 0; }
+  .example h3 { text-align: center; }
+  pre.bibtex { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px;
+               font: 13.5px/1.55 ui-monospace, Menlo, Monaco, monospace; overflow-x: auto; max-width: 820px; margin: 0 auto; }
+  #more .g3 figcaption { padding: 7px 7px 9px; }
+  #more .g3 figcaption .q { font-size: 12.5px; letter-spacing: -0.1px; white-space: nowrap; }
+  @media (max-width: 1100px) { #more .g3 figcaption .q { white-space: normal; } }
+  .edit4 .controls { gap: 8px; }
+  .edit4 > div { display: flex; flex-direction: column; }
+  .edit4 > div > .group { flex: 1; grid-template-rows: 1fr; }
+  .edit4 .controls .clock { display: none; }
+  .edit4 .controls button { min-width: 62px; padding: 4px 8px; font-size: 13px; }
+  .edit4 figcaption, .robust4 figcaption { font-size: 13px; padding: 7px 10px 9px; }
+  /* colour accents */
+  header h1 .ws { color: var(--accent); }
+  h2 { color: var(--accent); }
+  h3 { color: #7c5cc4; }
+  .gal-tabs button.on { background: linear-gradient(90deg, #0f8b8d, #7c5cc4); border-color: transparent; }
+  .gallery { max-width: 1000px; margin: 0 auto; }
+  .gal-tabs { display: flex; justify-content: center; gap: 8px; margin: 6px 0 12px; }
+  .gal-tabs button { font: inherit; font-size: 14px; cursor: pointer; border: 1px solid var(--line); background: var(--card);
+                     border-radius: 999px; padding: 5px 16px; color: var(--fg); }
+  .gal-tabs button.on { background: var(--fg); color: #fff; border-color: var(--fg); }
+  .gal-strip { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; }
+  @media (max-width: 900px) { .gal-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .gal-strip[hidden] { display: none; }
+  .gal-item { padding: 0; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; overflow: hidden;
+              text-align: center; font: inherit; font-size: 12px; color: var(--muted); }
+  .gal-item img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; opacity: .72; transition: opacity .15s; }
+  .gal-item span { display: block; padding: 2px 0 0; }
+  .gal-item:hover img { opacity: 1; }
+  .gal-item.on { border-color: var(--accent); }
+  .gal-item.on img { opacity: 1; }
+  .gal-item.on span { color: var(--accent); font-weight: 600; }
+  .gal-now { text-align: center; margin: 16px 0 8px; font-size: 15px; }
+  .gal-now .q { color: var(--muted); font-style: italic; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 10px 20px 40px; }
+</style>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="framework.css?v=2">
+<link rel="stylesheet" href="theme.css?v=2">
+<script src="framework.js?v=3" defer></script>
+</head>
+<body>
+
+<div class="lab-bar">
+  <a class="lab-brand" href="https://gemlab-vt.github.io/" target="_blank" rel="noopener"><img src="media/gemlab-logo.png" width="1600" height="451" alt="GEM Lab"><span>Virginia Tech</span></a>
+  <span class="lab-project">Generative Modeling Lab · Research</span>
+</div>
+<header>
+  <h1><span class="ws">WorldShop</span><span class="title-rest">Training-Free Scene Editing<br>for Interactive World Models</span></h1>
+  <p class="authors">
+    <a href="https://x.com/akdemir_kiymet" target="_blank" rel="noopener">Kiymet Akdemir</a>,&nbsp;
+    <a href="https://yusufdalva.github.io" target="_blank" rel="noopener">Yusuf Dalva</a>,&nbsp;
+    <a href="https://pinguar.org" target="_blank" rel="noopener">Pinar Yanardag</a>
+  </p>
+  <p class="affil">Virginia Tech</p>
+  <div class="buttons">
+    <span class="pill soon" aria-disabled="true">Paper (coming soon)</span>
+    <span class="pill soon" aria-disabled="true">Code (coming soon)</span>
+  </div>
+  <nav>
+    <a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#results">Results</a>
+    <a href="#comparison">Comparison</a><a href="#more">Additional Results</a><a href="#ablations">Ablations</a>
+    <a href="#robustness">Robustness &amp; Failures</a><a href="#bibtex">BibTeX</a>
+  </nav>
+</header>
+
+<main>
+<section id="teaser">
+  <div class="narrow">
+  <div class="grid g1 group" data-master-fps="24">
+    <figure class="ours"><video data-src="media/fig1_multi_edit.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig1_multi_edit.jpg" poster="media/posters/fig1_multi_edit.jpg"></video></figure>
+  </div>
+  <div class="controls"></div>
+  <ul class="edits" data-fps="24">
+    <li><button data-frame="29"><span class="t"></span>1. “Make it a stone cottage.”</button></li>
+    <li><button data-frame="61"><span class="t"></span>2. “Add a street lamp.”</button></li>
+    <li><button data-frame="109"><span class="t"></span>3. “Remove the tree.”</button></li>
+    <li><button data-frame="157"><span class="t"></span>4. “Make it nighttime.”</button></li>
+    <li><button data-frame="189"><span class="t"></span>5. “Add string lights to the roof.”</button></li>
+  </ul>
+  </div>
+  <p class="caption" style="text-align:center">Five edits are performed during a single rollout, each applied on top of the earlier ones. Click an edit to jump to it.</p>
+</section>
+<section id="abstract">
+  <h2>Abstract</h2>
+  <div class="abstract">
+    <p>Autoregressive world models turn a single reference image into an explorable environment, generating unseen content chunk by chunk as the user navigates. However, while these models allow users to control how a world is explored, revising content that has already been generated remains challenging. Existing approaches either require specialized training or rely on offline editing pipelines that disrupt interactive generation. We introduce <b>WorldShop</b>, a training-free framework for in-rollout world editing, enabling persistent modifications to previously generated content during ongoing exploration. Our key insight is to treat the model’s context memory as the editing interface. WorldShop projects overlapping memory observations into a unified panorama, applies the requested edit, and synchronizes the changes across the stored latent history. The updated memory then guides subsequent generations through the model’s existing autoregressive retrieval mechanism, allowing edits to persist across camera motion and revisits. Without requiring additional training or architectural modifications, WorldShop supports object replacement, insertion, removal, and restyling guided by text or reference images. Experiments demonstrate substantial improvements over existing baselines, achieving 97.0% local and 99.0% global edit success, compared with 80.0% and 38.0% for the strongest baseline, respectively.</p>
+  </div>
+</section>
+<section id="method">
+  <h2>Method</h2>
+
+  <p class="sub">Edit the memory once. Carry the change into what comes next.</p>
+  <div class="framework" hidden role="region" aria-label="Interactive WorldShop framework">
+    <div class="fw-topline"><span class="fw-eyebrow">Inside WorldShop</span><span>Choose a stage to explore</span></div>
+    <div class="fw-tabs" role="tablist" aria-label="Framework stages">
+      <button class="fw-tab" type="button" role="tab" id="fw-tab-0" aria-controls="fw-panel-0" aria-selected="true"><span class="fw-letter" aria-hidden="true">a</span><span>Build panorama</span></button>
+      <button class="fw-tab" type="button" role="tab" id="fw-tab-1" aria-controls="fw-panel-1" aria-selected="false" tabindex="-1"><span class="fw-letter" aria-hidden="true">b</span><span>Apply edit</span></button>
+      <button class="fw-tab" type="button" role="tab" id="fw-tab-2" aria-controls="fw-panel-2" aria-selected="false" tabindex="-1"><span class="fw-letter" aria-hidden="true">c</span><span>Update memory</span></button>
+      <button class="fw-tab" type="button" role="tab" id="fw-tab-3" aria-controls="fw-panel-3" aria-selected="false" tabindex="-1"><span class="fw-letter" aria-hidden="true">d</span><span>Resume rollout</span></button>
+    </div>
+    <div class="fw-panel" id="fw-panel-0" role="tabpanel" aria-labelledby="fw-tab-0" tabindex="0">
+      <div class="fw-copy"><span class="fw-kicker">Panorama construction</span><h3>Many views.<br>One shared scene.</h3><p>Decode the stored memory into frames, then align overlapping views into a panorama. The edit has one consistent place to happen.</p><p class="fw-equation">Memory frames F &nbsp;→&nbsp; panorama P</p></div>
+      <div class="fw-diagram">
+        <p class="fw-mobile-hint">Swipe to explore the diagram</p><div class="fw-visual" tabindex="0" role="group" aria-label="Framework diagram, horizontally scrollable on small screens"><svg viewBox="0 0 700 320" aria-hidden="true">
+          <defs><clipPath id="fw-build-clip"><rect x="290" y="57" width="0" height="214"/></clipPath></defs>
+          <text x="112" y="57" text-anchor="middle" class="fw-label">Stored observations</text>
+          <g data-build-frame="2"><rect x="52" y="127" width="148" height="89" rx="5" fill="white" stroke="#bdc8ce"/><svg x="56" y="131" width="140" height="81" viewBox="1323 157 178 102" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg></g><g data-build-frame="1"><rect x="43" y="118" width="148" height="89" rx="5" fill="white" stroke="#bdc8ce"/><svg x="47" y="122" width="140" height="81" viewBox="1129 157 178 102" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg></g><g data-build-frame="0"><rect x="34" y="109" width="148" height="89" rx="5" fill="white" stroke="#bdc8ce"/><svg x="38" y="113" width="140" height="81" viewBox="934 157 178 102" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg></g>
+          <path d="M201 160 C245 160 241 164 280 164" class="fw-route"/>
+          <path d="M201 160 C245 160 241 164 280 164" class="fw-packet" pathLength="1"/>
+          <text x="239" y="138" text-anchor="middle" class="fw-small">stitch</text>
+          <rect x="290" y="70" width="380" height="194" rx="12" fill="#f1f3f5" stroke="#dde3e7" class="fw-build-placeholder"/>
+          <g clip-path="url(#fw-build-clip)"><svg x="290" y="57" width="380" height="214" viewBox="466 99 380 214" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg></g>
+          <text x="112" y="261" text-anchor="middle" class="fw-math">F₀, F₁, … Fₙ</text>
+          <text x="480" y="296" text-anchor="middle" class="fw-label">Memory panorama P</text>
+          <g class="fw-build-check"><circle cx="650" cy="48" r="13" fill="#e3f3ef"/><path d="m644 48 4 4 8-9" fill="none" stroke="#297e7c" stroke-width="2"/></g>
+        </svg></div>
+        <p class="fw-note">Overlapping observations share a single editing space.</p>
+      </div>
+    </div>
+    <div class="fw-panel" id="fw-panel-1" role="tabpanel" aria-labelledby="fw-tab-1" tabindex="0" hidden>
+      <div class="fw-copy"><span class="fw-kicker">Panorama editing</span><h3>A small instruction.<br>A visible change.</h3><p>A frozen image model edits the panorama. A soft mask selects the changed region, so the surrounding scene can be preserved.</p><p class="fw-equation">P + instruction &nbsp;→&nbsp; P′, M</p></div>
+      <div class="fw-diagram">
+        <p class="fw-mobile-hint">Swipe to explore the diagram</p><div class="fw-visual" tabindex="0" role="group" aria-label="Framework diagram, horizontally scrollable on small screens"><svg viewBox="0 0 700 320" aria-hidden="true">
+          <defs><clipPath id="fw-edit-clip"><rect x="160" y="67" width="0" height="214"/></clipPath><filter id="fw-mask-blur"><feGaussianBlur stdDeviation="2.8"/></filter></defs>
+          <rect x="155" y="9" width="390" height="36" rx="18" fill="#e7f3f2" stroke="#c1dedb"/>
+          <text x="350" y="32" text-anchor="middle" class="fw-label">“Add a glowing blue crystal.”</text>
+          <svg x="160" y="67" width="380" height="214" viewBox="466 99 380 214" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg>
+          <g clip-path="url(#fw-edit-clip)"><svg x="160" y="67" width="380" height="214" viewBox="466 635 380 214" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg></g>
+          <line class="fw-edit-scan" x1="160" x2="160" y1="79" y2="265" stroke="#297e7c" stroke-width="2"/>
+          <ellipse class="fw-crystal-ring" cx="370" cy="214" rx="29" ry="43" stroke="#54dce6" stroke-width="1.8" fill="none" stroke-dasharray="4 4"/>
+          <g class="fw-soft-mask"><rect x="24" y="179" width="104" height="70" rx="6" fill="#1b2229"/><ellipse cx="80" cy="221" rx="10" ry="18" fill="white" filter="url(#fw-mask-blur)"/><path d="M152 214 H136" class="fw-route"/><text x="76" y="273" text-anchor="middle" class="fw-small">Soft mask M</text></g>
+          <text x="350" y="305" text-anchor="middle" class="fw-label">Edited panorama P′</text>
+          <text x="613" y="152" text-anchor="middle" class="fw-label">Image model</text><text x="613" y="176" text-anchor="middle" class="fw-small">Frozen weights</text>
+        </svg></div>
+        <p class="fw-note">The same operation supports replacement, removal, and restyling.</p>
+      </div>
+    </div>
+    <div class="fw-panel" id="fw-panel-2" role="tabpanel" aria-labelledby="fw-tab-2" tabindex="0" hidden>
+      <div class="fw-copy"><span class="fw-kicker">Memory write-back</span><h3>Write the change<br>into memory.</h3><p>Reproject and blend the edit into each view. Add the difference between the original and edited encodings to the touched memory slices.</p><p class="fw-equation">Δz = Enc(F′) − Enc(F)<br>z′ⱼ = zⱼ + Δzⱼ, &nbsp;j ∈ 𝒯</p></div>
+      <div class="fw-diagram">
+        <p class="fw-mobile-hint">Swipe to explore the diagram</p><div class="fw-visual" tabindex="0" role="group" aria-label="Framework diagram, horizontally scrollable on small screens"><svg viewBox="0 0 700 320" aria-hidden="true">
+          <text x="22" y="43" class="fw-label">Original frames F</text>
+          <text x="22" y="169" class="fw-label fw-teal">Blended frames F′</text>
+          <g><rect x="22" y="62" width="104" height="62" rx="4" fill="white" stroke="#cbd2d8"/><svg x="25" y="65" width="98" height="56" viewBox="934 157 178 102" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg><rect x="22" y="182" width="104" height="62" rx="4" fill="white" stroke="#297e7c"/><svg x="25" y="185" width="98" height="56" viewBox="934 157 178 102" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg><g data-memory-edit="0"><svg x="25" y="185" width="98" height="56" viewBox="934 312 178 102" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg></g><path d="M 74 132 v38" class="fw-route"/><path d="M 74 132 v38" class="fw-packet" pathLength="1"/></g><g><rect x="134" y="62" width="104" height="62" rx="4" fill="white" stroke="#cbd2d8"/><svg x="137" y="65" width="98" height="56" viewBox="1129 157 178 102" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg><rect x="134" y="182" width="104" height="62" rx="4" fill="white" stroke="#297e7c"/><svg x="137" y="185" width="98" height="56" viewBox="1129 157 178 102" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg><g data-memory-edit="1"><svg x="137" y="185" width="98" height="56" viewBox="1129 312 178 102" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg></g><path d="M 186 132 v38" class="fw-route"/><path d="M 186 132 v38" class="fw-packet" pathLength="1"/></g><g><rect x="246" y="62" width="104" height="62" rx="4" fill="white" stroke="#cbd2d8"/><svg x="249" y="65" width="98" height="56" viewBox="1323 157 178 102" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg><rect x="246" y="182" width="104" height="62" rx="4" fill="white" stroke="#297e7c"/><svg x="249" y="185" width="98" height="56" viewBox="1323 157 178 102" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg><g data-memory-edit="2"><svg x="249" y="185" width="98" height="56" viewBox="1323 312 178 102" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg></g><path d="M 298 132 v38" class="fw-route"/><path d="M 298 132 v38" class="fw-packet" pathLength="1"/></g>
+          <path d="M358 94 H379 M358 214 H379" class="fw-route"/>
+          <path d="M385 66 L451 98 V214 L385 247 Z" fill="#f0f2f4" stroke="#b8c1c9" stroke-width="1.5"/>
+          <text x="417" y="150" text-anchor="middle" class="fw-label">VAE</text><text x="417" y="171" text-anchor="middle" class="fw-small">encoder</text>
+          <text x="418" y="280" text-anchor="middle" class="fw-small">Frozen</text>
+          <path d="M455 103 H479 M455 191 H479" class="fw-route"/>
+          <path d="M455 191 H479" class="fw-packet" pathLength="1"/>
+          <rect x="490" y="91" width="23" height="25" rx="4" fill="#edf0f3" stroke="#a4aeb8"/><rect x="520" y="91" width="23" height="25" rx="4" fill="#edf0f3" stroke="#a4aeb8"/><rect x="550" y="91" width="23" height="25" rx="4" fill="#edf0f3" stroke="#a4aeb8"/><rect x="580" y="91" width="23" height="25" rx="4" fill="#edf0f3" stroke="#a4aeb8"/><rect x="490" y="179" width="23" height="25" rx="4" fill="#edf0f3" stroke="#a4aeb8"/><rect x="520" y="179" width="23" height="25" rx="4" fill="#edf0f3" stroke="#a4aeb8"/><rect x="550" y="179" width="23" height="25" rx="4" fill="#d9f1ee" stroke="#297e7c"/><rect x="580" y="179" width="23" height="25" rx="4" fill="#d9f1ee" stroke="#297e7c"/>
+          <text x="545" y="76" text-anchor="middle" class="fw-small">Enc(F)</text><text x="545" y="226" text-anchor="middle" class="fw-small fw-teal">Enc(F′)</text>
+          <path d="M612 104 H646 V139 M612 191 H646 V164" class="fw-route"/>
+          <circle cx="646" cy="151" r="14" stroke="#53636c" stroke-width="1.5" fill="white"/><text x="646" y="156" text-anchor="middle" class="fw-label">−</text>
+          <path d="M662 151 H681 V267 H644" class="fw-route"/>
+          <path d="M662 151 H681 V267 H644" class="fw-packet" pathLength="1"/>
+          <text x="665" y="242" text-anchor="middle" class="fw-delta-label fw-math fw-teal">Δz</text>
+          <rect x="490" y="252" width="29" height="31" rx="5" fill="#edf0f3" stroke="#a4aeb8" stroke-width="1.6" /><rect x="527" y="252" width="29" height="31" rx="5" fill="#edf0f3" stroke="#a4aeb8" stroke-width="1.6" /><rect x="564" y="252" width="29" height="31" rx="5" fill="#edf0f3" stroke="#a4aeb8" stroke-width="1.6" data-latent/><rect x="601" y="252" width="29" height="31" rx="5" fill="#edf0f3" stroke="#a4aeb8" stroke-width="1.6" data-latent/>
+          <text x="560" y="309" text-anchor="middle" class="fw-label">Updated memory z′</text>
+          <g class="fw-memory-check"><circle cx="333" cy="275" r="11" fill="#e3f3ef"/><path d="m328 275 3 3 6-7" fill="none" stroke="#297e7c" stroke-width="2"/></g>
+          <text x="22" y="280" class="fw-small">One edit, synchronized across views</text>
+        </svg></div>
+        <p class="fw-note">Writing the latent difference preserves the existing memory context.</p>
+      </div>
+    </div>
+    <div class="fw-panel" id="fw-panel-3" role="tabpanel" aria-labelledby="fw-tab-3" tabindex="0" hidden>
+      <div class="fw-copy"><span class="fw-kicker">Resumed rollout</span><h3>Keep exploring.<br>The edit stays.</h3><p>The frozen world model retrieves the updated memory as generation resumes. The crystal remains present across camera views.</p><p class="fw-equation">Edited memory z′ + camera action<br>→ next generated chunk</p></div>
+      <div class="fw-diagram">
+        <p class="fw-mobile-hint">Swipe to explore the diagram</p><div class="fw-visual" tabindex="0" role="group" aria-label="Framework diagram, horizontally scrollable on small screens"><svg viewBox="0 0 700 294" aria-hidden="true">
+          <defs><clipPath id="fw-rollout-clip"><rect x="281" y="65" width="398" height="166" rx="7"/></clipPath></defs>
+          <text x="135" y="42" text-anchor="middle" class="fw-label">Edited memory</text>
+          <svg x="22" y="68" width="226" height="127" viewBox="466 635 380 214" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg>
+          <rect class="fw-camera-window" x="87" y="88" width="78" height="76" rx="3" fill="#96e7de" fill-opacity=".12" stroke="#297e7c" stroke-width="2" stroke-dasharray="4 3"/>
+          <text x="135" y="232" text-anchor="middle" class="fw-small">Pose-aligned retrieval</text>
+          <path d="M245 150 H273" class="fw-route"/><path d="M245 150 H273" class="fw-packet" pathLength="1"/>
+          <text x="480" y="42" text-anchor="middle" class="fw-label">Next chunk</text>
+          <g clip-path="url(#fw-rollout-clip)"><svg x="281" y="65" width="398" height="166" viewBox="1598 849 334 135" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg><g class="fw-rollout-second"><svg x="281" y="65" width="398" height="166" viewBox="1974 849 334 135" preserveAspectRatio="xMidYMid slice" overflow="hidden" ><image href="media/framework.png" width="2400" height="1045"/></svg></g></g>
+          <rect x="281" y="65" width="398" height="166" rx="7" fill="none" stroke="#297e7c" stroke-width="2"/>
+          <rect x="369" y="250" width="226" height="28" rx="14" fill="#e7f3f2"/><text x="482" y="269" text-anchor="middle" class="fw-small fw-teal">Same crystal. New viewpoint.</text>
+        </svg></div>
+        <label class="fw-camera">Camera view <input type="range" min="0" max="100" value="0" aria-label="Camera view"/><output>0%</output></label>
+        <p class="fw-note">Drag to compare the two views illustrated in the paper.</p>
+      </div>
+    </div>
+    <div class="fw-controls">
+      <button class="fw-play" type="button" aria-label="Play walkthrough"><svg viewBox="0 0 12 12" aria-hidden="true"><path class="fw-play-icon" d="M3 1l8 5-8 5z"/></svg><span class="fw-play-label">Play</span></button>
+      <button class="fw-reset" type="button" aria-label="Restart walkthrough">Restart</button>
+      <label class="fw-track"><span class="fw-sr-only">Animation timeline</span><input class="fw-timeline" type="range" min="0" max="1000" step="1" value="0" aria-label="Animation timeline"/></label>
+      <span class="fw-count">1 / 4</span>
+    </div>
+    <span class="fw-announcement fw-sr-only" aria-live="polite"></span>
+  </div>
+  <details class="fw-original" open><summary>View the original framework figure</summary>
+    <img class="method-fig" src="media/framework.png" alt="Overview of WorldShop: panorama construction, panorama editing, memory write-back and resumed rollout">
+  </details>
+  <p class="caption"><b>Overview of WorldShop.</b>
+    <b>(a)</b> The stored memory frames <i>F</i> are stitched into a memory panorama <i>P</i>.
+    <b>(b)</b> An image model edits the panorama following the instruction, giving the edited panorama <i>P′</i>, and a soft mask <i>M</i> localizes the change.
+    <b>(c)</b> <i>P′</i> and <i>M</i> are reprojected into every memory frame and blended to give <i>F′</i>; the latent difference Δ<i>z</i> = Enc(<i>F′</i>) − Enc(<i>F</i>) is written back into the memory <i>z</i>.
+    <b>(d)</b> The frozen world model resumes generation from the edited memory <i>z′</i>, so the edit persists as exploration continues.</p>
+</section>
+<section id="results">
+  <h2>Qualitative Results</h2>
+  <h3>Edit types</h3>
+  <p class="sub">Replacement, insertion, removal and global restyling. Each edit is applied during the rollout and kept as the camera moves.</p>
+  <div class="grid g4 edit4">
+    <div>
+      <div class="grid g1 group" data-master-fps="24">
+        <figure><video data-src="media/fig3_replace.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig3_replace.jpg"></video>
+          <figcaption><b>Replace</b> <span class="q">“Replace the horse with a cow.”</span></figcaption></figure>
+      </div>
+      <div class="controls"></div>
+    </div>
+    <div>
+      <div class="grid g1 group" data-master-fps="24">
+        <figure><video data-src="media/fig3_insert.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig3_insert.jpg"></video>
+          <figcaption><b>Insert</b> <span class="q">“Add a white swan on the water.”</span></figcaption></figure>
+      </div>
+      <div class="controls"></div>
+    </div>
+    <div>
+      <div class="grid g1 group" data-master-fps="24">
+        <figure><video data-src="media/fig3_remove.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig3_remove.jpg"></video>
+          <figcaption><b>Remove</b> <span class="q">“Remove the gazebo.”</span></figcaption></figure>
+      </div>
+      <div class="controls"></div>
+    </div>
+    <div>
+      <div class="grid g1 group" data-master-fps="24">
+        <figure><video data-src="media/fig3_restyle.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig3_restyle.jpg"></video>
+          <figcaption><b>Restyle</b> <span class="q">“Make it a 2D cartoon.”</span></figcaption></figure>
+      </div>
+      <div class="controls"></div>
+    </div>
+  </div>
+  <h3>Prompt-controlled edit strength</h3>
+  <p class="sub">Same input view and camera motion; stronger prompt wording from left to right.</p>
+  <h4>“Add fog”</h4>
+  <div class="grid g4 group" data-master-fps="24">
+    <figure><video data-src="media/fig5_noedit.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig5_noedit.jpg"></video><figcaption><b>No edit</b></figcaption></figure>
+    <figure class="ours"><video data-src="media/fig5_fog_low.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig5_fog_low.jpg"></video><figcaption><b>Low strength</b></figcaption></figure>
+    <figure class="ours"><video data-src="media/fig5_fog_mid.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig5_fog_mid.jpg"></video><figcaption><b>Medium strength</b></figcaption></figure>
+    <figure class="ours"><video data-src="media/fig5_fog_high.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig5_fog_high.jpg"></video><figcaption><b>High strength</b></figcaption></figure>
+  </div>
+  <div class="controls"></div>
+
+  <h4>“Add pink flowers”</h4>
+  <div class="grid g4 group" data-master-fps="24">
+    <figure><video data-src="media/fig5_noedit.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig5_noedit.jpg"></video><figcaption><b>No edit</b></figcaption></figure>
+    <figure class="ours"><video data-src="media/fig5_flowers_low.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig5_flowers_low.jpg"></video><figcaption><b>Low strength</b></figcaption></figure>
+    <figure class="ours"><video data-src="media/fig5_flowers_mid.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig5_flowers_mid.jpg"></video><figcaption><b>Medium strength</b></figcaption></figure>
+    <figure class="ours"><video data-src="media/fig5_flowers_high.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig5_flowers_high.jpg"></video><figcaption><b>High strength</b></figcaption></figure>
+  </div>
+  <div class="controls"></div>
+  <h3>Reference-based edits</h3>
+  <p class="sub">Matrix-Game 3.5, castle, camera turning right; the editor also receives the reference image.</p>
+  <div class="grid pairs">
+  <div class="pair">
+    <div class="pairhead"><b>Castle</b> <span class="q">“Add the knight from the reference image, standing far away on the grass.”</span></div>
+    <div class="grid g2 group" data-master-fps="16">
+      <figure class="refimg"><img src="media/supp_ref_knight.jpg" alt="knight reference image"><figcaption>Reference</figcaption></figure>
+      <figure class="ours"><video data-src="media/supp_ref_mg_castle_knight.mp4" data-fps="16" muted playsinline preload="none" data-poster="media/posters/supp_ref_mg_castle_knight.jpg"></video><figcaption>WorldShop (Matrix-Game 3.5)</figcaption></figure>
+    </div>
+    <div class="controls"></div>
+    <ul class="edits" data-fps="16">
+      <li><button data-frame="24"><span class="t"></span>Edit applied</button></li>
+    </ul>
+  </div>
+  <div class="pair">
+    <div class="pairhead"><b>Castle</b> <span class="q">“Add the saddled horse from the reference image on the grass in the foreground.”</span></div>
+    <div class="grid g2 group" data-master-fps="16">
+      <figure class="refimg"><img src="media/supp_ref_horse.jpg" alt="horse reference image"><figcaption>Reference</figcaption></figure>
+      <figure class="ours"><video data-src="media/supp_ref_mg_castle_horse.mp4" data-fps="16" muted playsinline preload="none" data-poster="media/posters/supp_ref_mg_castle_horse.jpg"></video><figcaption>WorldShop (Matrix-Game 3.5)</figcaption></figure>
+    </div>
+    <div class="controls"></div>
+    <ul class="edits" data-fps="16">
+      <li><button data-frame="60"><span class="t"></span>Edit applied</button></li>
+    </ul>
+  </div>
+  </div>
+
+  <h3>Diverse generation</h3>
+  <p class="sub">Different edits applied to the same memory give several versions of one world. Prompting the base world model with the same descriptions from the first frame (Baseline) barely changes the scene.</p>
+  <h4>Lake <span class="q">“Add a … on the water.”</span></h4>
+  <div class="grid rows4 group" data-master-fps="24">
+    <div></div><div class="colhead">Red rowboat</div><div class="colhead">Wooden canoe</div><div class="colhead">Aluminum rowboat</div><div class="colhead">Rowboat with oars</div>
+    <div class="rowlabel">WorldShop</div>
+    <figure class="ours"><video data-src="media/supp_variants_lake_red_rowboat.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_lake_red_rowboat.jpg"></video></figure>
+    <figure class="ours"><video data-src="media/supp_variants_lake_wooden_canoe.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_lake_wooden_canoe.jpg"></video></figure>
+    <figure class="ours"><video data-src="media/supp_variants_lake_aluminum_rowboat.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_lake_aluminum_rowboat.jpg"></video></figure>
+    <figure class="ours"><video data-src="media/supp_variants_lake_rowboat_oars.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_lake_rowboat_oars.jpg"></video></figure>
+    <div class="rowlabel">Baseline</div>
+    <figure><video data-src="media/supp_variants_lake_red_rowboat_text.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_lake_red_rowboat_text.jpg"></video></figure>
+    <figure><video data-src="media/supp_variants_lake_wooden_canoe_text.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_lake_wooden_canoe_text.jpg"></video></figure>
+    <figure><video data-src="media/supp_variants_lake_aluminum_rowboat_text.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_lake_aluminum_rowboat_text.jpg"></video></figure>
+    <figure><video data-src="media/supp_variants_lake_rowboat_oars_text.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_lake_rowboat_oars_text.jpg"></video></figure>
+  </div>
+  <div class="controls"></div>
+  <ul class="edits" data-fps="24">
+    <li><button data-frame="29"><span class="t"></span>Edit applied</button></li>
+  </ul>
+  <h4>Hero <span class="q">“Replace the brown horse in the stable with a ….”</span></h4>
+  <div class="grid rows4 group" data-master-fps="24">
+    <div></div><div class="colhead">Black horse</div><div class="colhead">White horse</div><div class="colhead">Spotted horse</div><div class="colhead">Palomino horse</div>
+    <div class="rowlabel">WorldShop</div>
+    <figure class="ours"><video data-src="media/supp_variants_hero_black_horse.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_hero_black_horse.jpg"></video></figure>
+    <figure class="ours"><video data-src="media/supp_variants_hero_white_horse.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_hero_white_horse.jpg"></video></figure>
+    <figure class="ours"><video data-src="media/supp_variants_hero_spotted_horse.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_hero_spotted_horse.jpg"></video></figure>
+    <figure class="ours"><video data-src="media/supp_variants_hero_palomino_horse.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_hero_palomino_horse.jpg"></video></figure>
+    <div class="rowlabel">Baseline</div>
+    <figure><video data-src="media/supp_variants_hero_black_horse_text.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_hero_black_horse_text.jpg"></video></figure>
+    <figure><video data-src="media/supp_variants_hero_white_horse_text.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_hero_white_horse_text.jpg"></video></figure>
+    <figure><video data-src="media/supp_variants_hero_spotted_horse_text.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_hero_spotted_horse_text.jpg"></video></figure>
+    <figure><video data-src="media/supp_variants_hero_palomino_horse_text.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_variants_hero_palomino_horse_text.jpg"></video></figure>
+  </div>
+  <div class="controls"></div>
+  <ul class="edits" data-fps="24">
+    <li><button data-frame="29"><span class="t"></span>Edit applied</button></li>
+  </ul>
+
+</section>
+<section id="comparison">
+  <h2>Comparison with Baselines</h2>
+  <p class="sub">All videos in a group play frame-synchronized along the same camera path.</p>
+  <h3>Single edit</h3>
+  <p class="sub">“Make the red flags blue,” then the camera turns away and returns to the castle.</p>
+  <div class="grid g4 group" data-master-fps="24">
+    <figure class="ours"><video data-src="media/fig4a_ours.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig4a_ours.jpg"></video><figcaption><b>WorldShop (ours)</b></figcaption></figure>
+    <figure><video data-src="media/fig4a_editworld.mp4" data-fps="16" muted playsinline preload="none" data-poster="media/posters/fig4a_editworld.jpg"></video><figcaption><b>EditWorld</b></figcaption></figure>
+    <figure><video data-src="media/fig4a_worldplay2fast.mp4" data-fps="16" muted playsinline preload="none" data-poster="media/posters/fig4a_worldplay2fast.jpg"></video><figcaption><b>WorldPlay2-Fast</b></figcaption></figure>
+    <figure><video data-src="media/fig4a_hynomas.mp4" data-fps="24" data-offset="3" muted playsinline preload="none" data-poster="media/posters/fig4a_hynomas.jpg"></video><figcaption><b>Hy-Nomas</b></figcaption></figure>
+  </div>
+  <div class="controls"></div>
+  <ul class="edits" data-fps="24">
+    <li><button data-frame="61"><span class="t"></span>“Make the red flags blue.”</button></li>
+  </ul>
+
+  <h3>Multiple edits</h3>
+  <p class="sub">Successive edits in one rollout: modification, insertion with a reference image, and global restyling.</p>
+  <div class="grid g4 group" data-master-fps="24">
+    <figure class="ours"><video data-src="media/fig4b_ours.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/fig4b_ours.jpg"></video><figcaption><b>WorldShop (ours)</b></figcaption></figure>
+    <figure><video data-src="media/fig4b_editworld.mp4" data-fps="16" muted playsinline preload="none" data-poster="media/posters/fig4b_editworld.jpg"></video><figcaption><b>EditWorld</b></figcaption></figure>
+    <figure><video data-src="media/fig4b_worldplay2fast.mp4" data-fps="16" muted playsinline preload="none" data-poster="media/posters/fig4b_worldplay2fast.jpg"></video><figcaption><b>WorldPlay2-Fast</b></figcaption></figure>
+    <figure><video data-src="media/fig4b_hynomas.mp4" data-fps="24" data-offset="3" muted playsinline preload="none" data-poster="media/posters/fig4b_hynomas.jpg"></video><figcaption><b>Hy-Nomas</b></figcaption></figure>
+  </div>
+  <div class="controls"></div>
+  <ul class="edits" data-fps="24">
+    <li><button data-frame="29"><span class="t"></span>1. “Make the bridge red.”</button></li>
+    <li><button data-frame="61"><span class="t"></span>2. “Add the Statue of Liberty.”</button></li>
+    <li><button data-frame="125"><span class="t"></span>3. “Change into an autumn tree.”</button></li>
+    <li><button data-frame="221"><span class="t"></span>4. “Van Gogh.”</button></li>
+  </ul>
+  <div class="ref"><img src="media/fig4b_statue_ref.jpg" alt="Statue reference image"><span>Reference image used by WorldShop for edit 2<br>(baselines receive the text instruction).</span></div>
+</section>
+<section id="more">
+  <h2>Additional Results and Generalization</h2>
+  <h3>Two world models</h3>
+  <p class="sub">WorldShop on two world models: WorldPlay 1.5 (left) and Matrix-Game 3.5 (right), with the same edit at the same point along the same camera route. The camera turns left, back to the start view, then right and back again; the edit is applied at 2.5 s, facing the start view. Matrix-Game videos are played at 24 fps so their frames line up with WorldPlay's.</p>
+  <div class="gallery">
+  <div class="gal-tabs" role="tablist">
+    <button type="button" class="on" data-kind="local">Local edits</button>
+    <button type="button" data-kind="global">Global edits</button>
+  </div>
+  <div class="gal-strip" data-kind="local">
+    <button type="button" class="gal-item" data-a="media/supp_more_lake_local_blue_pavilion.mp4" data-b="media/supp_more_mg_lake_local_blue_pavilion.mp4" data-scene="Lake" data-q="“Paint the pavilion roof blue.”" title="Lake “Paint the pavilion roof blue.”"><img src="media/thumbs/supp_more_lake_local_blue_pavilion.jpg" alt="Lake “Paint the pavilion roof blue.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_coast_local_bus_stop.mp4" data-b="media/supp_more_mg_coast_local_bus_stop.mp4" data-scene="Coast" data-q="“Add a bus stop with a bench on the sidewalk.”" title="Coast “Add a bus stop with a bench on the sidewalk.”"><img src="media/thumbs/supp_more_coast_local_bus_stop.jpg" alt="Coast “Add a bus stop with a bench on the sidewalk.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_hero_local_lantern.mp4" data-b="media/supp_more_mg_hero_local_lantern.mp4" data-scene="Hero" data-q="“Add a lantern hanging from the stable roof.”" title="Hero “Add a lantern hanging from the stable roof.”"><img src="media/thumbs/supp_more_hero_local_lantern.jpg" alt="Hero “Add a lantern hanging from the stable roof.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_hero_local_red_roof.mp4" data-b="media/supp_more_mg_hero_local_red_roof.mp4" data-scene="Hero" data-q="“Turn the wooden stable roof into a red tiled roof.”" title="Hero “Turn the wooden stable roof into a red tiled roof.”"><img src="media/thumbs/supp_more_hero_local_red_roof.jpg" alt="Hero “Turn the wooden stable roof into a red tiled roof.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_alien_local_gold_rocks.mp4" data-b="media/supp_more_mg_alien_local_gold_rocks.mp4" data-scene="Alien" data-q="“Turn the small rocks on the ground into gold.”" title="Alien “Turn the small rocks on the ground into gold.”"><img src="media/thumbs/supp_more_alien_local_gold_rocks.jpg" alt="Alien “Turn the small rocks on the ground into gold.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_alien_local_spaceship.mp4" data-b="media/supp_more_mg_alien_local_spaceship.mp4" data-scene="Alien" data-q="“Add a crashed spaceship on the ground.”" title="Alien “Add a crashed spaceship on the ground.”"><img src="media/thumbs/supp_more_alien_local_spaceship.jpg" alt="Alien “Add a crashed spaceship on the ground.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_cabin_local_firewood.mp4" data-b="media/supp_more_mg_cabin_local_firewood.mp4" data-scene="Cabin" data-q="“Add a stack of firewood next to the cabin.”" title="Cabin “Add a stack of firewood next to the cabin.”"><img src="media/thumbs/supp_more_cabin_local_firewood.jpg" alt="Cabin “Add a stack of firewood next to the cabin.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_cabin_local_sled.mp4" data-b="media/supp_more_mg_cabin_local_sled.mp4" data-scene="Cabin" data-q="“Add a wooden sled on the snow.”" title="Cabin “Add a wooden sled on the snow.”"><img src="media/thumbs/supp_more_cabin_local_sled.jpg" alt="Cabin “Add a wooden sled on the snow.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_castle_local_flower_meadow.mp4" data-b="media/supp_more_mg_castle_local_flower_meadow.mp4" data-scene="Castle" data-q="“Turn the grass into a meadow of wildflowers.”" title="Castle “Turn the grass into a meadow of wildflowers.”"><img src="media/thumbs/supp_more_castle_local_flower_meadow.jpg" alt="Castle “Turn the grass into a meadow of wildflowers.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_castle_local_white_castle.mp4" data-b="media/supp_more_mg_castle_local_white_castle.mp4" data-scene="Castle" data-q="“Make the castle walls white stone.”" title="Castle “Make the castle walls white stone.”"><img src="media/thumbs/supp_more_castle_local_white_castle.jpg" alt="Castle “Make the castle walls white stone.”" loading="lazy"></button>
+  </div>
+  <div class="gal-strip" data-kind="global" hidden>
+    <button type="button" class="gal-item" data-a="media/supp_more_lake_global_autumn.mp4" data-b="media/supp_more_mg_lake_global_autumn.mp4" data-scene="Lake" data-q="“Make it late autumn.”" title="Lake “Make it late autumn.”"><img src="media/thumbs/supp_more_lake_global_autumn.jpg" alt="Lake “Make it late autumn.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_lake_global_sunset.mp4" data-b="media/supp_more_mg_lake_global_sunset.mp4" data-scene="Lake" data-q="“Make it sunset.”" title="Lake “Make it sunset.”"><img src="media/thumbs/supp_more_lake_global_sunset.jpg" alt="Lake “Make it sunset.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_coast_global_autumn.mp4" data-b="media/supp_more_mg_coast_global_autumn.mp4" data-scene="Coast" data-q="“Make it late autumn.”" title="Coast “Make it late autumn.”"><img src="media/thumbs/supp_more_coast_global_autumn.jpg" alt="Coast “Make it late autumn.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_coast_global_snow.mp4" data-b="media/supp_more_mg_coast_global_snow.mp4" data-scene="Coast" data-q="“Make it a snowy winter day.”" title="Coast “Make it a snowy winter day.”"><img src="media/thumbs/supp_more_coast_global_snow.jpg" alt="Coast “Make it a snowy winter day.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_alien_global_cartoon.mp4" data-b="media/supp_more_mg_alien_global_cartoon.mp4" data-scene="Alien" data-q="“Make it a 2D cartoon.”" title="Alien “Make it a 2D cartoon.”"><img src="media/thumbs/supp_more_alien_global_cartoon.jpg" alt="Alien “Make it a 2D cartoon.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_cabin_global_autumn.mp4" data-b="media/supp_more_mg_cabin_global_autumn.mp4" data-scene="Cabin" data-q="“Make it late autumn.”" title="Cabin “Make it late autumn.”"><img src="media/thumbs/supp_more_cabin_global_autumn.jpg" alt="Cabin “Make it late autumn.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_cabin_global_cartoon.mp4" data-b="media/supp_more_mg_cabin_global_cartoon.mp4" data-scene="Cabin" data-q="“Make it a 2D cartoon.”" title="Cabin “Make it a 2D cartoon.”"><img src="media/thumbs/supp_more_cabin_global_cartoon.jpg" alt="Cabin “Make it a 2D cartoon.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_castle_global_cartoon.mp4" data-b="media/supp_more_mg_castle_global_cartoon.mp4" data-scene="Castle" data-q="“Make it a 2D cartoon.”" title="Castle “Make it a 2D cartoon.”"><img src="media/thumbs/supp_more_castle_global_cartoon.jpg" alt="Castle “Make it a 2D cartoon.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_castle_global_cyberpunk.mp4" data-b="media/supp_more_mg_castle_global_cyberpunk.mp4" data-scene="Castle" data-q="“Make it cyberpunk style.”" title="Castle “Make it cyberpunk style.”"><img src="media/thumbs/supp_more_castle_global_cyberpunk.jpg" alt="Castle “Make it cyberpunk style.”" loading="lazy"></button>
+    <button type="button" class="gal-item" data-a="media/supp_more_castle_global_snow.mp4" data-b="media/supp_more_mg_castle_global_snow.mp4" data-scene="Castle" data-q="“Make it a snowy winter day.”" title="Castle “Make it a snowy winter day.”"><img src="media/thumbs/supp_more_castle_global_snow.jpg" alt="Castle “Make it a snowy winter day.”" loading="lazy"></button>
+  </div>
+  <p class="gal-now"><b>Lake</b> <span class="q">“Paint the pavilion roof blue.”</span></p>
+  <div class="gal-player">
+  <div class="grid g2 group" data-master-fps="24">
+    <figure class="ours"><video data-src="media/supp_more_lake_local_blue_pavilion.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_more_lake_local_blue_pavilion.jpg"></video><figcaption>WorldShop (WorldPlay 1.5)</figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_more_mg_lake_local_blue_pavilion.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_more_mg_lake_local_blue_pavilion.jpg"></video><figcaption>WorldShop (Matrix-Game 3.5)</figcaption></figure>
+  </div>
+  <div class="controls"></div>
+  </div>
+  </div>
+  <h3>Trajectories with camera translation</h3>
+  <p class="sub">The camera first translates (walks forward or strafes right), then turns away; the edit is applied and the camera turns back. Segments: translate 0–2.5 s, turn away 2.5–7.9 s, turn back 7.9–13.2 s.</p>
+  <div class="grid g3 group" data-master-fps="24">
+    <figure class="ours"><video data-src="media/supp_pose_lake_autumn_tree.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_pose_lake_autumn_tree.jpg"></video>
+      <figcaption><span class="q">“Turn the large tree into an autumn tree with orange leaves.”</span><div class="pose">Strafe right → turn right → <b>edit</b> → turn left</div></figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_pose_lake_rowboat.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_pose_lake_rowboat.jpg"></video>
+      <figcaption><span class="q">“Add a red rowboat on the water.”</span><div class="pose">Walk forward → turn right → <b>edit</b> → turn left</div></figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_pose_lake_swan.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_pose_lake_swan.jpg"></video>
+      <figcaption><span class="q">“Add a white swan on the water.”</span><div class="pose">Walk forward → turn left → <b>edit</b> → turn right</div></figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_pose_cabin_deer.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_pose_cabin_deer.jpg"></video>
+      <figcaption><span class="q">“Add a deer on the snow.”</span><div class="pose">Strafe right → turn right → <b>edit</b> → turn left</div></figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_pose_cabin_birch_trees.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_pose_cabin_birch_trees.jpg"></video>
+      <figcaption><span class="q">“Replace the pine trees with birch trees.”</span><div class="pose">Strafe right → turn right → <b>edit</b> → turn left</div></figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_pose_cabin_stone_cottage.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_pose_cabin_stone_cottage.jpg"></video>
+      <figcaption><span class="q">“Replace the log cabin with a stone cottage.”</span><div class="pose">Walk forward → turn right → <b>edit</b> → turn left</div></figcaption></figure>
+  </div>
+  <div class="controls"></div>
+  <ul class="edits" data-fps="24">
+    <li><button data-frame="0"><span class="t"></span>Translate</button></li>
+    <li><button data-frame="61"><span class="t"></span>Turn away</button></li>
+    <li><button data-frame="189"><span class="t"></span>Edit applied, turn back</button></li>
+  </ul>
+
+</section>
+<section id="ablations">
+  <h2>Ablations</h2>
+  <h3>FLUX.1 Kontext as the image editor: local edits</h3>
+  <p class="sub">Each video adds or changes one object. Videos start where the camera turns back and the edit is applied (7.2 s of the rollout) and run to its end.</p>
+  <div class="grid g3 group" data-master-fps="24">
+    <figure class="ours"><video data-src="media/supp_kontext_local_alien_spaceship.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_kontext_local_alien_spaceship.jpg"></video>
+      <figcaption><span class="q">“Add a crashed spaceship on the ground.”</span></figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_kontext_local_cabin_christmas_tree.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_kontext_local_cabin_christmas_tree.jpg"></video>
+      <figcaption><span class="q">“Turn the nearest pine tree into a decorated Christmas tree.”</span></figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_kontext_local_castle_hay_cart.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_kontext_local_castle_hay_cart.jpg"></video>
+      <figcaption><span class="q">“Add a wooden hay cart on the grass.”</span></figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_kontext_local_coast_red_car.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_kontext_local_coast_red_car.jpg"></video>
+      <figcaption><span class="q">“Add a red car on the road.”</span></figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_kontext_local_lake_street_lamp.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_kontext_local_lake_street_lamp.jpg"></video>
+      <figcaption><span class="q">“Add an old street lamp beside the path.”</span></figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_kontext_local_street_bench.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_kontext_local_street_bench.jpg"></video>
+      <figcaption><span class="q">“Add a bench on the sidewalk.”</span></figcaption></figure>
+  </div>
+  <div class="controls"></div>
+
+  <h3>FLUX.1 Kontext as the image editor: global edits</h3>
+  <p class="sub">Each row is one style applied to three scenes. Videos show the first 10 s of each rollout.</p>
+  <div class="grid rows3 group" data-master-fps="24">
+    <div></div><div class="colhead">Lake</div><div class="colhead">Cabin</div><div class="colhead">Castle</div>
+    <div class="rowlabel">“Make it sunset.”</div>
+    <figure class="ours"><video data-src="media/supp_kontext_global_sunset_lake.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_kontext_global_sunset_lake.jpg"></video></figure>
+    <figure class="ours"><video data-src="media/supp_kontext_global_sunset_cabin.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_kontext_global_sunset_cabin.jpg"></video></figure>
+    <figure class="ours"><video data-src="media/supp_kontext_global_sunset_castle.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_kontext_global_sunset_castle.jpg"></video></figure>
+    <div class="rowlabel">“Make it Van Gogh style.”</div>
+    <figure class="ours"><video data-src="media/supp_kontext_global_van_gogh_lake.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_kontext_global_van_gogh_lake.jpg"></video></figure>
+    <figure class="ours"><video data-src="media/supp_kontext_global_van_gogh_cabin.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_kontext_global_van_gogh_cabin.jpg"></video></figure>
+    <figure class="ours"><video data-src="media/supp_kontext_global_van_gogh_castle.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_kontext_global_van_gogh_castle.jpg"></video></figure>
+  </div>
+  <div class="controls"></div>
+  <ul class="edits" data-fps="24">
+    <li><button data-frame="125"><span class="t"></span>Edit applied (all videos)</button></li>
+  </ul>
+
+  <h3>Shared panorama vs. per-latent editing</h3>
+  <p class="sub">Same edit and camera path, shown side by side: the edit made once on the shared panorama (ours) and each memory latent edited separately.</p>
+  <div class="grid pairs">
+    <div class="pair">
+      <div class="pairhead"><span class="q">“Add a glowing alien plant on the ground.”</span></div>
+      <div class="grid g2 group" data-master-fps="24">
+        <figure class="ours"><video data-src="media/supp_ablation_alien_alien_plant_panorama.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_ablation_alien_alien_plant_panorama.jpg"></video><figcaption>Shared panorama (ours)</figcaption></figure>
+        <figure><video data-src="media/supp_ablation_alien_alien_plant_perlatent.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_ablation_alien_alien_plant_perlatent.jpg"></video><figcaption>Per-latent</figcaption></figure>
+      </div>
+      <div class="controls"></div>
+    </div>
+    <div class="pair">
+      <div class="pairhead"><span class="q">“Add a satellite dish on the ground.”</span></div>
+      <div class="grid g2 group" data-master-fps="24">
+        <figure class="ours"><video data-src="media/supp_ablation_alien_satellite_dish_panorama.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_ablation_alien_satellite_dish_panorama.jpg"></video><figcaption>Shared panorama (ours)</figcaption></figure>
+        <figure><video data-src="media/supp_ablation_alien_satellite_dish_perlatent.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_ablation_alien_satellite_dish_perlatent.jpg"></video><figcaption>Per-latent</figcaption></figure>
+      </div>
+      <div class="controls"></div>
+    </div>
+    <div class="pair">
+      <div class="pairhead"><span class="q">“Add two white swans on the moat.”</span></div>
+      <div class="grid g2 group" data-master-fps="24">
+        <figure class="ours"><video data-src="media/supp_ablation_castle_swans_panorama.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_ablation_castle_swans_panorama.jpg"></video><figcaption>Shared panorama (ours)</figcaption></figure>
+        <figure><video data-src="media/supp_ablation_castle_swans_perlatent.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_ablation_castle_swans_perlatent.jpg"></video><figcaption>Per-latent</figcaption></figure>
+      </div>
+      <div class="controls"></div>
+    </div>
+    <div class="pair">
+      <div class="pairhead"><span class="q">“Add a hot air balloon in the sky.”</span></div>
+      <div class="grid g2 group" data-master-fps="24">
+        <figure class="ours"><video data-src="media/supp_ablation_castle_balloon_panorama.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_ablation_castle_balloon_panorama.jpg"></video><figcaption>Shared panorama (ours)</figcaption></figure>
+        <figure><video data-src="media/supp_ablation_castle_balloon_perlatent.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_ablation_castle_balloon_perlatent.jpg"></video><figcaption>Per-latent</figcaption></figure>
+      </div>
+      <div class="controls"></div>
+    </div>
+  </div>
+</section>
+<section id="robustness">
+  <h2>Robustness &amp; Failure Cases</h2>
+  <h3>Robustness of the mask and editor</h3>
+  <div class="grid g4 group robust4" data-master-fps="24">
+    <figure class="ours"><video data-src="media/supp_robust_alien_small_shard.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_robust_alien_small_shard.jpg"></video>
+          <figcaption><b>Small object</b><br><span class="q">“Add a small glowing crystal shard on the ground.”</span></figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_robust_cottages_small_pot.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_robust_cottages_small_pot.jpg"></video>
+          <figcaption><b>Small object</b><br><span class="q">“Add a small flower pot beside a door.”</span></figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_robust_coast_multi_lamp.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_robust_coast_multi_lamp.jpg"></video>
+          <figcaption><b>Multiple instances</b><br><span class="q">“Replace only the nearest street light with a vintage lamp post.”</span></figcaption></figure>
+    <figure class="ours"><video data-src="media/supp_robust_lake_amb_building.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_robust_lake_amb_building.jpg"></video>
+          <figcaption><b>Ambiguous term</b><br><span class="q">“Replace the house with a small wooden hut.”</span></figcaption></figure>
+  </div>
+  <div class="controls"></div>
+  <h3>Failure cases</h3>
+  <p class="sub">Some failures are inherited from the image editor: WorldShop writes the edited panorama into memory as it is, so an implausible edit is carried consistently through the rollout. The three FLUX.1 Kontext examples start where the edit is applied (7.2 s of the rollout) and run to its end.</p>
+  <div class="grid g4 edit4">
+    <div>
+      <div class="grid g1 group" data-master-fps="24">
+        <figure><video data-src="media/supp_robust_cottages_multi_roof.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_robust_cottages_multi_roof.jpg"></video>
+          <figcaption><span class="q">“Paint only the roof of the rightmost house green. Keep the other roofs unchanged.”</span><div class="pose">The roof of the house behind it also turns green.</div></figcaption></figure>
+      </div>
+      <div class="controls"></div>
+    </div>
+    <div>
+      <div class="grid g1 group" data-master-fps="24">
+        <figure><video data-src="media/supp_failure_kontext_cabin_deer.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_failure_kontext_cabin_deer.jpg"></video>
+          <figcaption><span class="q">“Add a deer on the snow.”</span> (FLUX.1 Kontext)<div class="pose">The editor places the deer on the cabin roof instead of the ground.</div></figcaption></figure>
+      </div>
+      <div class="controls"></div>
+    </div>
+    <div>
+      <div class="grid g1 group" data-master-fps="24">
+        <figure><video data-src="media/supp_failure_kontext_coast_beach_umbrella.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_failure_kontext_coast_beach_umbrella.jpg"></video>
+          <figcaption><span class="q">“Add a striped beach umbrella on the beach.”</span> (FLUX.1 Kontext)<div class="pose">The editor adds a physically implausible umbrella beside the road.</div></figcaption></figure>
+      </div>
+      <div class="controls"></div>
+    </div>
+    <div>
+      <div class="grid g1 group" data-master-fps="24">
+        <figure><video data-src="media/supp_failure_kontext_cottages_lighthouse.mp4" data-fps="24" muted playsinline preload="none" data-poster="media/posters/supp_failure_kontext_cottages_lighthouse.jpg"></video>
+          <figcaption><span class="q">“Replace one of the cottages with a white lighthouse.”</span> (FLUX.1 Kontext)<div class="pose">The editor inserts the lighthouse through the cottage instead of replacing it.</div></figcaption></figure>
+      </div>
+      <div class="controls"></div>
+    </div>
+  </div>
+</section>
+<section id="bibtex">
+  <h2>BibTeX</h2>
+  <pre class="bibtex">@misc{akdemir2026worldshop,
+  title        = {WorldShop: Training-Free Scene Editing for Interactive World Models},
+  author       = {Akdemir, Kiymet and Dalva, Yusuf and Yanardag, Pinar},
+  year         = {2026},
+  url          = {https://worldshop-edit.github.io}
+}</pre>
+</section>
+</main>
+<footer><span>WorldShop · Virginia Tech</span><a href="https://gemlab-vt.github.io/" target="_blank" rel="noopener">Generative Modeling (GEM) Lab</a></footer>
+<script src="video-player.js?v=1" defer></script>
+</body>
+</html>
